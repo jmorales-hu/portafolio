@@ -43,12 +43,13 @@ function App() {
 
   uE(() => { applyTweaks(tweaks); }, []);
 
-  // scroll to section
+  // scroll to section — use getBoundingClientRect relative to the viewport
   const goto = (id) => {
-    const el = document.querySelector(`[data-section="${id}"]`);
-    if (el && viewportRef.current) {
-      const top = el.offsetTop - 8;
-      viewportRef.current.scrollTo({ top, behavior: 'smooth' });
+    const v = viewportRef.current;
+    const el = v && v.querySelector(`[data-section="${id}"]`);
+    if (el && v) {
+      const top = v.scrollTop + el.getBoundingClientRect().top - v.getBoundingClientRect().top - 8;
+      v.scrollTo({ top, behavior: 'smooth' });
     }
   };
 
@@ -57,13 +58,15 @@ function App() {
     const v = viewportRef.current;
     if (!v) return;
     const onScroll = () => {
-      const els = SECTIONS.map(s => document.querySelector(`[data-section="${s.id}"]`)).filter(Boolean);
-      const scrollTop = v.scrollTop;
+      const vRect = v.getBoundingClientRect();
+      const els = SECTIONS.map(s => v.querySelector(`[data-section="${s.id}"]`)).filter(Boolean);
       let current = SECTIONS[0].id;
       for (const el of els) {
-        if (el.offsetTop - 120 <= scrollTop) current = el.dataset.section;
+        const rel = el.getBoundingClientRect().top - vRect.top;
+        if (rel - 120 <= 0) current = el.dataset.section;
       }
       setActive(current);
+      const scrollTop = v.scrollTop;
       // fake line info
       const total = v.scrollHeight - v.clientHeight;
       const pct = total > 0 ? Math.min(100, Math.round((scrollTop / total) * 100)) : 0;
